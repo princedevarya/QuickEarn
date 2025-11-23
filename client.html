@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hire a Worker - QuickSkill</title>
+
+    <!-- 1. STYLING & ICONS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        /* Modern Glass UI Styles */
+        body {
+            overflow: hidden;
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar {
+            width: 0px;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .pulse-ring {
+            border: 3px solid #3b82f6;
+            border-radius: 50%;
+            height: 40px;
+            width: 40px;
+            position: absolute;
+            left: -20px;
+            top: -20px;
+            animation: pulsate 2s ease-out infinite;
+            opacity: 0;
+        }
+
+        @keyframes pulsate {
+            0% {
+                transform: scale(0.1);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: scale(2.5);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="h-screen w-screen relative">
+
+    <!-- 2. THE MAP (Background) -->
+    <div id="map" class="absolute inset-0 z-0"></div>
+
+    <!-- 3. TOP NAVIGATION -->
+    <a href="index.html"
+        class="absolute top-6 left-6 z-[1000] bg-white p-3 rounded-full shadow-xl hover:scale-110 transition text-slate-700">
+        <i class="ph-bold ph-arrow-left text-xl"></i>
+    </a>
+
+    <div class="absolute top-6 right-6 z-[1000] flex gap-3">
+        <!-- Only visible if logged in -->
+        <div id="user-pill" class="hidden bg-white px-4 py-2 rounded-full shadow-xl flex items-center gap-2">
+            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+            <span id="username-display" class="text-sm font-bold text-slate-700">User</span>
+        </div>
+        <!-- Login Button (Visible if Guest) -->
+        <a id="login-btn" href="login.html"
+            class="bg-black text-white px-5 py-2 rounded-full shadow-xl font-bold text-sm flex items-center hover:bg-slate-800 transition">
+            Login
+        </a>
+    </div>
+
+    <!-- 4. THE INTERFACE (Bottom Sidebar) -->
+    <div
+        class="absolute bottom-0 left-0 w-full md:w-[450px] md:top-4 md:bottom-4 md:left-4 md:rounded-3xl glass-panel z-[1000] flex flex-col overflow-hidden transition-transform duration-500">
+
+        <!-- Header -->
+        <div class="p-6 border-b border-slate-100">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Good Morning</p>
+            <h2 class="text-2xl font-bold text-slate-800">Who do you need?</h2>
+        </div>
+
+        <!-- Categories (Scrollable) -->
+        <div class="p-6 overflow-y-auto flex-1">
+            <div class="grid grid-cols-2 gap-4" id="categoryGrid">
+                <!-- Categories injected via JS -->
+            </div>
+        </div>
+
+        <!-- Action Area (Fixed Bottom) -->
+        <div class="p-6 bg-white border-t border-slate-100 shadow-lg z-20">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-50 p-2 rounded-lg text-blue-600">
+                        <i class="ph-fill ph-map-pin"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 font-bold">PICKUP LOCATION</p>
+                        <p class="text-sm font-bold text-slate-800">Current Location (GPS)</p>
+                    </div>
+                </div>
+            </div>
+
+            <button id="findBtn" disabled
+                class="w-full bg-slate-800 text-slate-400 py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 disabled:cursor-not-allowed">
+                Select a Service
+            </button>
+        </div>
+    </div>
+
+    <!-- 5. SCRIPTS -->
+    <script src="auth.js"></script> <!-- Loads local user session -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script> <!-- Map Logic -->
+
+    <!-- FIREBASE MODULE -->
+    <script type="module">
+        import { db, ref, set } from './config.js';
+
+        // --- AUTH & UI CHECK ---
+        const currentUser = window.getCurrentUser ? window.getCurrentUser() : null; // Safe check
+
+        if (currentUser) {
+            document.getElementById('user-pill').classList.remove('hidden');
+            document.getElementById('login-btn').classList.add('hidden');
+            document.getElementById('username-display').innerText = currentUser.name;
+        }
+
+        // --- MAP SETUP ---
+        const map = L.map('map', { zoomControl: false }).setView([28.6139, 77.2090], 14);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png').addTo(map);
+
+        // Add User Marker
+        const myIcon = L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div style="background-color:#2563eb; width:16px; height:16px; border-radius:50%; border:2px solid white; position:relative;">
+                    <div class="pulse-ring"></div>
+                   </div>`,
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+        });
+        L.marker([28.6139, 77.2090], { icon: myIcon }).addTo(map);
+
+        // --- CATEGORIES ---
+        const categories = [
+            { name: 'Plumber', icon: 'ph-drop', price: '₹250-400/hr' },
+            { name: 'Electrician', icon: 'ph-lightning', price: '₹300-500/hr' },
+            { name: 'Carpenter', icon: 'ph-hammer', price: '₹350-600/hr' },
+            { name: 'Cleaner', icon: 'ph-broom', price: '₹200-300/hr' },
+        ];
+
+        const grid = document.getElementById('categoryGrid');
+        let selectedCat = null;
+
+        categories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = "p-4 rounded-2xl border border-slate-100 bg-slate-50 hover:border-blue-400 hover:bg-blue-50 transition-all text-left group";
+
+            btn.onclick = () => {
+                // Style Active State
+                document.querySelectorAll('#categoryGrid button').forEach(b => b.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50'));
+                btn.classList.add('ring-2', 'ring-blue-500', 'bg-blue-50');
+
+                selectedCat = cat.name;
+
+                // Enable Button
+                const findBtn = document.getElementById('findBtn');
+                findBtn.disabled = false;
+                findBtn.classList.remove('bg-slate-800', 'text-slate-400');
+                findBtn.classList.add('bg-black', 'text-white', 'shadow-xl', 'active:scale-95');
+                findBtn.innerHTML = `Find ${cat.name}`;
+            };
+
+            btn.innerHTML = `
+                <i class="${cat.icon} text-3xl text-slate-400 group-hover:text-blue-600 transition-colors mb-2 block"></i>
+                <span class="font-bold text-slate-700 block">${cat.name}</span>
+                <span class="text-xs text-slate-400">${cat.price}</span>
+            `;
+            grid.appendChild(btn);
+        });
+
+        // --- FIND WORKER LOGIC (FIREBASE) ---
+        document.getElementById('findBtn').onclick = function () {
+            // 1. Check Login
+            if (!currentUser) {
+                alert("Please Login to hire a worker!");
+                window.location.href = "login.html";
+                return;
+            }
+
+            // 2. Visual Feedback
+            const btn = document.getElementById('findBtn');
+            btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> Broadcasting to Network...`;
+
+            // 3. Send to Real Database
+            const jobId = "job_" + Date.now();
+
+            set(ref(db, 'jobs/current_job'), {
+                id: jobId,
+                service: selectedCat,
+                clientName: currentUser.name,
+                locationName: "24/B Gandhi Road", // Hardcoded for demo (or use Geolocation API)
+                lat: 28.6139,
+                lng: 77.2090,
+                status: "pending",
+                timestamp: Date.now()
+            }).then(() => {
+                btn.style.background = "#16a34a"; // Green
+                btn.innerHTML = `<i class="ph-bold ph-check-circle"></i> Request Sent!`;
+                alert(`Request for ${selectedCat} sent to all nearby workers!`);
+            }).catch((error) => {
+                console.error(error);
+                alert("Connection Error: " + error.message);
+                btn.innerHTML = "Try Again";
+            });
+        };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - QuickSkill</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+
+<body class="bg-slate-900 h-screen flex items-center justify-center text-white font-sans">
+
+    <div
+        class="bg-white/10 backdrop-blur-lg border border-white/10 p-8 rounded-3xl w-full max-w-md shadow-2xl relative overflow-hidden">
+
+        <h2 class="text-3xl font-bold mb-1">Create Account</h2>
+        <p class="text-slate-400 text-sm mb-6">Join as a Client or a Professional.</p>
+
+        <form onsubmit="handleRegister(event)" class="space-y-3">
+            <input type="text" id="r_name" placeholder="Full Name" required
+                class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-3 focus:border-blue-500 outline-none">
+            <input type="email" id="r_email" placeholder="Email Address" required
+                class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-3 focus:border-blue-500 outline-none">
+            <input type="password" id="r_pass" placeholder="Password" required
+                class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-3 focus:border-blue-500 outline-none">
+
+            <!-- Role Selection -->
+            <div>
+                <label class="text-xs font-bold text-slate-400 uppercase ml-1">I want to...</label>
+                <select id="r_role" onchange="toggleWorkerFields()"
+                    class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-3 mt-1 outline-none text-white">
+                    <option value="client">Hire People (Client)</option>
+                    <option value="worker">Find Work (Worker)</option>
+                </select>
+            </div>
+
+            <!-- WORKER ONLY FIELDS (Hidden by default) -->
+            <div id="worker-fields" class="hidden space-y-3 bg-blue-500/10 p-4 rounded-xl border border-blue-500/20">
+                <p class="text-blue-300 text-xs font-bold uppercase">Professional Details</p>
+
+                <select id="r_prof" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 outline-none">
+                    <option value="Plumber">Plumber</option>
+                    <option value="Electrician">Electrician</option>
+                    <option value="Carpenter">Carpenter</option>
+                    <option value="Cleaner">Cleaner</option>
+                    <option value="Gardener">Gardener</option>
+                </select>
+
+                <div class="relative">
+                    <span class="absolute left-4 top-3 text-slate-400">₹</span>
+                    <input type="number" id="r_rate" placeholder="Hourly Rate (e.g. 300)"
+                        class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 pl-8 outline-none">
+                    <span class="absolute right-4 top-3 text-slate-500 text-sm">/hr</span>
+                </div>
+            </div>
+
+            <button type="submit"
+                class="w-full bg-blue-600 hover:bg-blue-500 py-4 rounded-xl font-bold shadow-lg mt-4 transition-transform active:scale-95">
+                Sign Up
+            </button>
+        </form>
+
+        <p class="text-center mt-6 text-slate-400 text-sm">
+            Have an account? <a href="login.html" class="text-blue-400 hover:underline">Login</a>
+        </p>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        function toggleWorkerFields() {
+            const role = document.getElementById('r_role').value;
+            const fields = document.getElementById('worker-fields');
+
+            if (role === 'worker') {
+                fields.classList.remove('hidden');
+                gsap.from("#worker-fields", { height: 0, opacity: 0, duration: 0.3 });
+            } else {
+                fields.classList.add('hidden');
+            }
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('r_name').value;
+            const email = document.getElementById('r_email').value;
+            const pass = document.getElementById('r_pass').value;
+            const role = document.getElementById('r_role').value;
+
+            // Get worker details if selected
+            let profession = null;
+            let rate = null;
+            if (role === 'worker') {
+                profession = document.getElementById('r_prof').value;
+                rate = document.getElementById('r_rate').value;
+                if (!rate) { alert("Please enter your hourly rate"); return; }
+            }
+
+            if (registerUser(name, email, pass, role, profession, rate)) {
+                alert("Account Created! Login to continue.");
+                window.location.href = "login.html";
+            }
+        }
+    </script>
+</body>
+
+</html>
