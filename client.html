@@ -3,225 +3,454 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hire a Worker - QuickSkill</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hire - QuickSkill</title>
 
-    <!-- 1. STYLING & ICONS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <!-- Map CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
     <style>
-        /* Modern Glass UI Styles */
+        /* DARK THEME & TYPOGRAPHY */
         body {
+            background-color: #020617;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Inter', sans-serif;
             overflow: hidden;
-            background: #f1f5f9;
+            color: white;
         }
 
-        ::-webkit-scrollbar {
-            width: 0px;
+        #app-frame {
+            width: 100%;
+            height: 100dvh;
+            background: #0f172a;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
         }
 
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
-            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1);
+        @media (min-width: 480px) {
+            #app-frame {
+                max-width: 480px;
+                height: 90vh;
+                border-radius: 30px;
+                border: 1px solid #334155;
+            }
         }
 
-        .pulse-ring {
-            border: 3px solid #3b82f6;
-            border-radius: 50%;
-            height: 40px;
-            width: 40px;
+        #map {
             position: absolute;
-            left: -20px;
-            top: -20px;
-            animation: pulsate 2s ease-out infinite;
-            opacity: 0;
+            inset: 0;
+            z-index: 1;
+            opacity: 0.5;
+            filter: grayscale(30%) contrast(1.1);
         }
 
-        @keyframes pulsate {
-            0% {
-                transform: scale(0.1);
-                opacity: 0.8;
-            }
+        .ui-layer {
+            position: relative;
+            z-index: 10;
+            pointer-events: none;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
 
-            100% {
-                transform: scale(2.5);
-                opacity: 0;
-            }
+        .pointer-events-auto {
+            pointer-events: auto;
+        }
+
+        /* Glass Panels */
+        .glass-sheet {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px 24px 0 0;
+            box-shadow: 0 -10px 50px rgba(0, 0, 0, 0.6);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            padding-bottom: 2rem;
+        }
+
+        #view-profile {
+            position: absolute;
+            inset: 0;
+            background: #0f172a;
+            z-index: 50;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+
+        #view-profile.active {
+            transform: translateX(0);
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 16px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            color: white;
+            outline: none;
+        }
+
+        /* Active & Animations */
+        .cat-item {
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .cat-active {
+            background-color: #2563eb !important;
+            border-color: #60a5fa !important;
+            box-shadow: 0 0 15px rgba(37, 99, 235, 0.3);
+            transform: scale(0.98);
+        }
+
+        /* Star Rating */
+        .star-item {
+            transition: color 0.2s, transform 0.1s;
+            cursor: pointer;
+        }
+
+        .star-item:hover {
+            transform: scale(1.2);
+            color: #fbbf24;
+        }
+
+        .star-item.active {
+            color: #fbbf24;
         }
     </style>
 </head>
 
-<body class="h-screen w-screen relative">
+<body>
 
-    <!-- 2. THE MAP (Background) -->
-    <div id="map" class="absolute inset-0 z-0"></div>
+    <div id="app-frame">
+        <div id="map"></div>
 
-    <!-- 3. TOP NAVIGATION -->
-    <a href="index.html"
-        class="absolute top-6 left-6 z-[1000] bg-white p-3 rounded-full shadow-xl hover:scale-110 transition text-slate-700">
-        <i class="ph-bold ph-arrow-left text-xl"></i>
-    </a>
-
-    <div class="absolute top-6 right-6 z-[1000] flex gap-3">
-        <!-- Only visible if logged in -->
-        <div id="user-pill" class="hidden bg-white px-4 py-2 rounded-full shadow-xl flex items-center gap-2">
-            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
-            <span id="username-display" class="text-sm font-bold text-slate-700">User</span>
-        </div>
-        <!-- Login Button (Visible if Guest) -->
-        <a id="login-btn" href="login.html"
-            class="bg-black text-white px-5 py-2 rounded-full shadow-xl font-bold text-sm flex items-center hover:bg-slate-800 transition">
-            Login
-        </a>
-    </div>
-
-    <!-- 4. THE INTERFACE (Bottom Sidebar) -->
-    <div
-        class="absolute bottom-0 left-0 w-full md:w-[450px] md:top-4 md:bottom-4 md:left-4 md:rounded-3xl glass-panel z-[1000] flex flex-col overflow-hidden transition-transform duration-500">
-
-        <!-- Header -->
-        <div class="p-6 border-b border-slate-100">
-            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Good Morning</p>
-            <h2 class="text-2xl font-bold text-slate-800">Who do you need?</h2>
-        </div>
-
-        <!-- Categories (Scrollable) -->
-        <div class="p-6 overflow-y-auto flex-1">
-            <div class="grid grid-cols-2 gap-4" id="categoryGrid">
-                <!-- Categories injected via JS -->
-            </div>
-        </div>
-
-        <!-- Action Area (Fixed Bottom) -->
-        <div class="p-6 bg-white border-t border-slate-100 shadow-lg z-20">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-3">
-                    <div class="bg-blue-50 p-2 rounded-lg text-blue-600">
-                        <i class="ph-fill ph-map-pin"></i>
-                    </div>
+        <div class="ui-layer">
+            <!-- Header -->
+            <div
+                class="absolute top-0 left-0 w-full p-5 pt-6 flex justify-between items-start pointer-events-auto bg-gradient-to-b from-slate-950/90 to-transparent">
+                <div class="bg-slate-800/80 backdrop-blur p-2 pr-4 rounded-full shadow-xl flex items-center gap-3 cursor-pointer border border-slate-700 transition hover:bg-slate-700"
+                    onclick="window.switchTab('profile')">
+                    <img id="header-avatar" src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
+                        class="w-9 h-9 rounded-full object-cover bg-slate-600">
                     <div>
-                        <p class="text-xs text-slate-400 font-bold">PICKUP LOCATION</p>
-                        <p class="text-sm font-bold text-slate-800">Current Location (GPS)</p>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Welcome</p>
+                        <p id="header-name" class="text-xs font-bold text-white truncate max-w-[80px]">Guest</p>
                     </div>
                 </div>
+                <button onclick="window.doLogout()"
+                    class="bg-red-500/10 text-red-400 border border-red-500/20 px-3 py-1.5 rounded-full text-xs font-bold hover:bg-red-500 hover:text-white transition">Logout</button>
             </div>
 
-            <button id="findBtn" disabled
-                class="w-full bg-slate-800 text-slate-400 py-4 rounded-xl font-bold text-lg transition-all flex items-center justify-center gap-2 disabled:cursor-not-allowed">
-                Select a Service
-            </button>
+            <!-- === DYNAMIC STATUS CARD === -->
+            <div id="status-card"
+                class="mx-4 mb-4 bg-slate-800/95 backdrop-blur rounded-3xl shadow-2xl p-6 border border-slate-700 pointer-events-auto hidden transition-all duration-300">
+                <!-- INJECTED VIA JS -->
+            </div>
+
+            <!-- === SELECTION PANEL === -->
+            <div id="selection-panel" class="glass-sheet px-6 pt-2 pointer-events-auto">
+                <div class="w-12 h-1.5 bg-slate-600 rounded-full mx-auto my-4"></div>
+                <h2 class="text-xl font-bold text-white mb-4">Select Service</h2>
+
+                <!-- Categories Grid -->
+                <div class="grid grid-cols-4 gap-3 mb-6" id="categoryGrid"></div>
+
+                <!-- Location Input -->
+                <div
+                    class="bg-slate-800 p-1 pl-4 rounded-2xl flex items-center gap-3 border border-slate-700 mb-4 focus-within:border-blue-500 transition relative">
+                    <i class="ph-fill ph-map-pin text-blue-400 text-xl shrink-0"></i>
+                    <div class="flex-1 py-3">
+                        <p class="text-[10px] text-slate-400 font-bold uppercase mb-0.5">Your Location</p>
+                        <input type="text" id="manual-address" placeholder="Locating..."
+                            class="bg-transparent border-none outline-none text-white text-sm font-medium w-full placeholder-slate-500">
+                    </div>
+                    <div class="pr-4 flex items-center justify-center h-full">
+                        <div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shadow-lg shadow-red-500/50"
+                            id="gps-dot"></div>
+                    </div>
+                </div>
+
+                <!-- Find Button -->
+                <button id="findBtn" onclick="window.requestJob()" disabled
+                    class="w-full bg-slate-800 text-slate-500 py-4 rounded-2xl font-bold text-lg shadow-lg flex justify-center items-center gap-2 cursor-not-allowed transition-all">
+                    Select a Category
+                </button>
+            </div>
+        </div>
+
+        <!-- Profile View -->
+        <div id="view-profile" class="flex flex-col">
+            <div class="relative h-48 bg-gradient-to-b from-blue-900 to-slate-900">
+                <button onclick="window.switchTab('home')"
+                    class="absolute top-6 left-6 w-10 h-10 rounded-full bg-black/30 backdrop-blur flex items-center justify-center text-white hover:bg-black/50 transition"><i
+                        class="ph-bold ph-arrow-left text-xl"></i></button>
+                <div class="absolute -bottom-12 left-1/2 -translate-x-1/2">
+                    <img id="profile-image-main" src="https://cdn-icons-png.flaticon.com/512/149/149071.png"
+                        class="w-32 h-32 rounded-full object-cover border-[6px] border-[#0f172a] shadow-2xl bg-slate-700">
+                    <button onclick="document.getElementById('file-upload').click()"
+                        class="absolute bottom-1 right-1 bg-blue-600 text-white p-2.5 rounded-full shadow-lg border-4 border-[#0f172a] hover:bg-blue-500 transition"><i
+                            class="ph-bold ph-camera"></i></button>
+                </div>
+            </div>
+            <input type="file" id="file-upload" hidden accept="image/*" onchange="window.previewImage(event)">
+
+            <div class="px-8 pt-16 mt-4 flex-1 space-y-5">
+                <div class="relative"><i class="ph-bold ph-user absolute left-4 top-4 text-slate-400 text-xl"></i><input
+                        type="text" id="inp-name" class="input-field" placeholder="Full Name"></div>
+                <div class="relative"><i
+                        class="ph-bold ph-phone absolute left-4 top-4 text-slate-400 text-xl"></i><input type="tel"
+                        id="inp-phone" class="input-field" placeholder="Phone Number"></div>
+                <button onclick="window.saveProfile()"
+                    class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold shadow-lg mt-4 hover:bg-blue-500 transition active:scale-95">Save
+                    Changes</button>
+            </div>
         </div>
     </div>
 
-    <!-- 5. SCRIPTS -->
-    <script src="auth.js"></script> <!-- Loads local user session -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script> <!-- Map Logic -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-    <!-- FIREBASE MODULE -->
     <script type="module">
-        import { db, ref, set } from './config.js';
+        import { db, ref, set, onValue, remove, update, auth, onAuthStateChanged, signOut } from './config.js';
 
-        // --- AUTH & UI CHECK ---
-        const currentUser = window.getCurrentUser ? window.getCurrentUser() : null; // Safe check
+        let map, userMarker, lastLocation = null, selectedCat = null, currentUser = null;
 
-        if (currentUser) {
-            document.getElementById('user-pill').classList.remove('hidden');
-            document.getElementById('login-btn').classList.add('hidden');
-            document.getElementById('username-display').innerText = currentUser.name;
-        }
-
-        // --- MAP SETUP ---
-        const map = L.map('map', { zoomControl: false }).setView([28.6139, 77.2090], 14);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png').addTo(map);
-
-        // Add User Marker
-        const myIcon = L.divIcon({
-            className: 'custom-div-icon',
-            html: `<div style="background-color:#2563eb; width:16px; height:16px; border-radius:50%; border:2px solid white; position:relative;">
-                    <div class="pulse-ring"></div>
-                   </div>`,
-            iconSize: [20, 20],
-            iconAnchor: [10, 10]
-        });
-        L.marker([28.6139, 77.2090], { icon: myIcon }).addTo(map);
-
-        // --- CATEGORIES ---
-        const categories = [
-            { name: 'Plumber', icon: 'ph-drop', price: '₹250-400/hr' },
-            { name: 'Electrician', icon: 'ph-lightning', price: '₹300-500/hr' },
-            { name: 'Carpenter', icon: 'ph-hammer', price: '₹350-600/hr' },
-            { name: 'Cleaner', icon: 'ph-broom', price: '₹200-300/hr' },
-        ];
-
-        const grid = document.getElementById('categoryGrid');
-        let selectedCat = null;
-
-        categories.forEach(cat => {
-            const btn = document.createElement('button');
-            btn.className = "p-4 rounded-2xl border border-slate-100 bg-slate-50 hover:border-blue-400 hover:bg-blue-50 transition-all text-left group";
-
-            btn.onclick = () => {
-                // Style Active State
-                document.querySelectorAll('#categoryGrid button').forEach(b => b.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50'));
-                btn.classList.add('ring-2', 'ring-blue-500', 'bg-blue-50');
-
-                selectedCat = cat.name;
-
-                // Enable Button
-                const findBtn = document.getElementById('findBtn');
-                findBtn.disabled = false;
-                findBtn.classList.remove('bg-slate-800', 'text-slate-400');
-                findBtn.classList.add('bg-black', 'text-white', 'shadow-xl', 'active:scale-95');
-                findBtn.innerHTML = `Find ${cat.name}`;
-            };
-
-            btn.innerHTML = `
-                <i class="${cat.icon} text-3xl text-slate-400 group-hover:text-blue-600 transition-colors mb-2 block"></i>
-                <span class="font-bold text-slate-700 block">${cat.name}</span>
-                <span class="text-xs text-slate-400">${cat.price}</span>
-            `;
-            grid.appendChild(btn);
+        // AUTH
+        onAuthStateChanged(auth, (user) => {
+            if (!user) window.location.href = 'login.html';
+            else { currentUser = user; loadLocalProfile(user); }
         });
 
-        // --- FIND WORKER LOGIC (FIREBASE) ---
-        document.getElementById('findBtn').onclick = function () {
-            // 1. Check Login
-            if (!currentUser) {
-                alert("Please Login to hire a worker!");
-                window.location.href = "login.html";
+        // --- REAL TIME JOB STATUS UI ---
+        const jobRef = ref(db, 'jobs/current_job');
+
+        onValue(jobRef, (snap) => {
+            const job = snap.val();
+            const card = document.getElementById('status-card');
+            const panel = document.getElementById('selection-panel');
+
+            if (!job) {
+                // STATE: IDLE
+                card.classList.add('hidden');
+                panel.style.transform = 'translateY(0)';
+                updateButtonState();
                 return;
             }
 
-            // 2. Visual Feedback
-            const btn = document.getElementById('findBtn');
-            btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> Broadcasting to Network...`;
+            // SHOW ACTIVE CARD
+            panel.style.transform = 'translateY(150%)';
+            card.classList.remove('hidden');
 
-            // 3. Send to Real Database
-            const jobId = "job_" + Date.now();
+            // 1. PENDING
+            if (job.status === 'pending') {
+                card.innerHTML = `
+                    <div class="text-center py-6">
+                        <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                        <h3 class="text-xl font-bold text-white">Searching for ${job.service}</h3>
+                        <p class="text-slate-400 mt-2 mb-6 text-sm">Connecting with nearby professionals...</p>
+                        <button onclick="window.cancelJob()" class="text-red-400 font-bold border border-red-500/20 px-6 py-2 rounded-full hover:bg-red-500/10 transition">Cancel Request</button>
+                    </div>`;
+            }
+            // 2. ACCEPTED
+            else if (job.status === 'accepted') {
+                const w = job.workerDetails || {};
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-6 border-b border-slate-700 pb-4">
+                        <div>
+                            <span class="text-emerald-400 text-xs font-bold bg-emerald-500/10 px-2 py-1 rounded tracking-wider uppercase">Request Accepted</span>
+                            <h3 class="text-lg font-bold text-white mt-1">${w.name || 'Worker'}</h3>
+                        </div>
+                        <a href="tel:${w.phone}" class="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center text-white hover:bg-slate-600 transition"><i class="ph-bold ph-phone"></i></a>
+                    </div>
+                    <div class="flex items-center gap-4 mb-6">
+                        <img src="${w.photo || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" class="w-16 h-16 rounded-2xl object-cover bg-slate-700 border border-slate-600">
+                        <div class="flex-1">
+                            <p class="text-sm text-slate-300 font-medium">${w.profession || 'Professional'}</p>
+                            <div class="flex items-center gap-1 mt-1 text-yellow-400 text-xs"><i class="ph-fill ph-star"></i> <span>4.9 Rating</span></div>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="window.cancelJob()" class="flex-1 py-3 bg-slate-700 text-slate-300 font-bold rounded-xl hover:bg-slate-600 transition">Cancel</button>
+                        <button onclick="window.updateStatus('started')" class="flex-[2] py-3 bg-blue-600 text-white font-bold rounded-xl shadow-lg hover:bg-blue-500 transition animate-pulse">Start Job</button>
+                    </div>`;
+            }
+            // 3. STARTED
+            else if (job.status === 'started') {
+                card.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="w-20 h-20 bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="ph-fill ph-gear-six text-4xl text-blue-400 animate-spin-slow"></i>
+                        </div>
+                        <h3 class="text-2xl font-black text-white">Work in Progress</h3>
+                        <p class="text-slate-400 mt-2 mb-8 text-sm">Job timer is active. Please wait.</p>
+                        <button onclick="window.updateStatus('completed')" class="w-full py-4 bg-emerald-600 text-white font-bold rounded-2xl shadow-lg hover:bg-emerald-500 transition active:scale-95">Mark Work as Done</button>
+                    </div>`;
+            }
+            // 4. COMPLETED (PAYMENT - ENHANCED)
+            else if (job.status === 'completed') {
+                // GOOGLE DRIVE DIRECT LINK CONVERSION
+                const qrLink = "https://drive.google.com/file/d/1QFdTCZ1sFnXz207DUO3mks7OjTO04nD8/view?usp=drive_link";
+
+                card.innerHTML = `
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="ph-fill ph-receipt text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">Payment Due</h3>
+                        <p class="text-slate-400 text-xs mb-6">Complete payment to finish job</p>
+
+                        <!-- INVOICE -->
+                        <div class="bg-slate-900/50 p-4 rounded-xl mb-6 border border-slate-700/50">
+                            <div class="flex justify-between text-slate-400 text-xs mb-2">
+                                <span>Service Fee</span>
+                                <span>₹500.00</span>
+                            </div>
+                            <div class="flex justify-between text-white font-bold text-sm border-t border-slate-700 pt-2 mt-2">
+                                <span>Total Pay</span>
+                                <span>₹500.00</span>
+                            </div>
+                        </div>
+
+                        <!-- QR CODE FRAME -->
+                        <div class="relative inline-block p-3 bg-white rounded-2xl shadow-lg shadow-blue-900/20 mb-6 group">
+                            <div class="absolute inset-0 bg-gradient-to-tr from-blue-500 to-purple-500 opacity-20 rounded-2xl blur-md group-hover:opacity-30 transition"></div>
+                            <img src="${qrLink}" class="w-40 h-40 object-cover rounded-xl relative z-10" alt="Payment QR">
+                        </div>
+
+                        <p class="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-4 flex items-center justify-center gap-1">
+                            <i class="ph-fill ph-shield-check text-green-500"></i> Secure Payment
+                        </p>
+
+                        <button onclick="window.updateStatus('paid')" class="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-2xl shadow-lg shadow-blue-900/30 transition active:scale-95">
+                            Confirm Payment Sent
+                        </button>
+                    </div>`;
+            }
+            // 5. PAID (RATING)
+            else if (job.status === 'paid') {
+                card.innerHTML = `
+                    <div class="text-center py-6">
+                        <div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-white text-3xl shadow-lg shadow-green-500/40 animate-bounce">
+                            <i class="ph-bold ph-check"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Payment Received</h3>
+                        <p class="text-slate-400 mt-1 mb-8 text-sm">How was your experience?</p>
+                        
+                        <div class="flex justify-center gap-3 mb-8">
+                            <i class="ph-fill ph-star text-3xl text-slate-700 star-item" onclick="rate(1, this)"></i>
+                            <i class="ph-fill ph-star text-3xl text-slate-700 star-item" onclick="rate(2, this)"></i>
+                            <i class="ph-fill ph-star text-3xl text-slate-700 star-item" onclick="rate(3, this)"></i>
+                            <i class="ph-fill ph-star text-3xl text-slate-700 star-item" onclick="rate(4, this)"></i>
+                            <i class="ph-fill ph-star text-3xl text-slate-700 star-item" onclick="rate(5, this)"></i>
+                        </div>
+
+                        <button onclick="window.cancelJob()" class="w-full py-4 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-2xl transition">Submit & Close</button>
+                    </div>`;
+
+                window.rate = (n, el) => {
+                    const stars = el.parentElement.children;
+                    for (let i = 0; i < 5; i++) {
+                        if (i < n) stars[i].classList.add('active');
+                        else stars[i].classList.remove('active');
+                    }
+                }
+            }
+        });
+
+        // --- GLOBAL HELPERS ---
+        window.doLogout = () => signOut(auth).then(() => window.location.href = 'index.html');
+        window.switchTab = (t) => t === 'profile' ? document.getElementById('view-profile').classList.add('active') : document.getElementById('view-profile').classList.remove('active');
+        window.cancelJob = () => remove(ref(db, 'jobs/current_job'));
+        window.updateStatus = (s) => update(ref(db, 'jobs/current_job'), { status: s });
+
+        // --- CATEGORY & SELECTION ---
+        window.selectCategory = (name, el) => {
+            selectedCat = name;
+            Array.from(document.getElementById('categoryGrid').children).forEach(c => c.classList.remove('cat-active'));
+            el.classList.add('cat-active');
+            updateButtonState();
+        }
+
+        document.getElementById('manual-address').addEventListener('input', updateButtonState);
+
+        function updateButtonState() {
+            const btn = document.getElementById('findBtn');
+            const txt = document.getElementById('manual-address').value.trim();
+            const hasLoc = (lastLocation !== null) || (txt.length > 3);
+
+            if (selectedCat && hasLoc) {
+                btn.disabled = false; btn.innerHTML = `Find ${selectedCat}`;
+                btn.className = "w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg cursor-pointer hover:bg-blue-500 transition active:scale-95";
+            } else {
+                btn.disabled = true; btn.innerHTML = !selectedCat ? "Select Service" : "Enter Address";
+                btn.className = "w-full bg-slate-800 text-slate-500 py-4 rounded-2xl font-bold text-lg cursor-not-allowed";
+            }
+        }
+
+        window.requestJob = () => {
+            if (!currentUser) return alert("Login required");
+            const addr = document.getElementById('manual-address').value;
+            const prof = JSON.parse(localStorage.getItem('client_profile') || '{}');
+            if (!prof.name || !prof.phone) { alert("Save Profile First!"); return window.switchTab('profile'); }
 
             set(ref(db, 'jobs/current_job'), {
-                id: jobId,
                 service: selectedCat,
-                clientName: currentUser.name,
-                locationName: "24/B Gandhi Road", // Hardcoded for demo (or use Geolocation API)
-                lat: 28.6139,
-                lng: 77.2090,
-                status: "pending",
+                clientProfile: { name: prof.name, phone: prof.phone, photo: prof.photo || '', uid: currentUser.uid },
+                locationName: addr || "GPS Location",
+                lat: lastLocation?.lat || 0, lng: lastLocation?.lng || 0,
+                status: 'pending',
                 timestamp: Date.now()
-            }).then(() => {
-                btn.style.background = "#16a34a"; // Green
-                btn.innerHTML = `<i class="ph-bold ph-check-circle"></i> Request Sent!`;
-                alert(`Request for ${selectedCat} sent to all nearby workers!`);
-            }).catch((error) => {
-                console.error(error);
-                alert("Connection Error: " + error.message);
-                btn.innerHTML = "Try Again";
             });
         };
+
+        // --- SETUP ---
+        function loadLocalProfile(user) {
+            const p = JSON.parse(localStorage.getItem('client_profile') || '{}');
+            document.getElementById('header-name').innerText = p.name || user.displayName || "Guest";
+            if (p.photo) document.getElementById('header-avatar').src = p.photo;
+            document.getElementById('inp-name').value = p.name || "";
+            document.getElementById('inp-phone').value = p.phone || "";
+        }
+        window.saveProfile = () => {
+            const p = { name: document.getElementById('inp-name').value, phone: document.getElementById('inp-phone').value, photo: document.getElementById('profile-image-main').src };
+            localStorage.setItem('client_profile', JSON.stringify(p));
+            window.switchTab('home'); loadLocalProfile(currentUser);
+        };
+        window.previewImage = (e) => { const f = e.target.files[0]; if (f) { const r = new FileReader(); r.onload = (ev) => document.getElementById('profile-image-main').src = ev.target.result; r.readAsDataURL(f); } };
+
+        // --- MAP & IP ---
+        const cats = [{ n: 'Plumber', i: 'ph-drop' }, { n: 'Electrician', i: 'ph-lightning' }, { n: 'Cleaner', i: 'ph-broom' }, { n: 'Mover', i: 'ph-truck' }];
+        cats.forEach(c => {
+            const d = document.createElement('div');
+            d.className = "cat-item flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-800 border border-slate-700 cursor-pointer hover:bg-slate-700 active:scale-95";
+            d.innerHTML = `<i class="${c.i} text-3xl text-slate-400 mb-2"></i><span class="text-[10px] font-bold text-slate-300 uppercase">${c.n}</span>`;
+            d.onclick = () => window.selectCategory(c.n, d);
+            document.getElementById('categoryGrid').appendChild(d);
+        });
+
+        setTimeout(() => {
+            map = L.map('map', { zoomControl: false }).setView([20, 78], 4);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+            fetch('https://ipapi.co/json/').then(r => r.json()).then(d => {
+                if (!lastLocation) {
+                    lastLocation = { lat: d.latitude, lng: d.longitude };
+                    document.getElementById('gps-dot').className = "w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_10px_#22c55e]";
+                    document.getElementById('manual-address').placeholder = "Region Found (Type to refine)";
+                    L.marker([d.latitude, d.longitude]).addTo(map); map.setView([d.latitude, d.longitude], 14);
+                    updateButtonState();
+                }
+            });
+        }, 100);
     </script>
 </body>
 

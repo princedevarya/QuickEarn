@@ -2,11 +2,13 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>QuickSkill | Login</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
     <style>
         body {
             background: radial-gradient(circle at center, #1e1b4b, #000000);
@@ -17,71 +19,176 @@
             backdrop-filter: blur(15px);
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
+
+        .strength-bar {
+            height: 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .strength-fill {
+            height: 100%;
+            width: 0%;
+            transition: width .25s ease;
+        }
+
+        .error {
+            color: #ff7b7b;
+            font-size: 13px;
+        }
+
+        .hint {
+            color: #bfc7ff;
+            font-size: 13px;
+        }
+
+        /* Prevent any overflow */
+        html,
+        body {
+            width: 100%;
+            overflow-x: hidden !important;
+        }
     </style>
 </head>
 
-<body class="h-screen flex items-center justify-center text-white">
+<body class="min-h-screen flex items-center justify-center text-white p-4">
 
     <div class="glass p-8 rounded-3xl w-full max-w-md relative overflow-hidden">
+
+        <!-- Background glow -->
         <div class="absolute bottom-0 left-0 w-32 h-32 bg-purple-600 blur-[60px] -z-10"></div>
 
-        <h2 class="text-3xl font-bold mb-2">Welcome Back</h2>
-        <p class="text-slate-400 mb-6">Login to access your dashboard.</p>
+        <!-- Header -->
+        <h2 class="text-3xl font-bold mb-2 text-center md:text-left">Welcome Back</h2>
+        <p class="text-slate-400 mb-6 text-center md:text-left">
+            Login to access your dashboard.
+        </p>
 
-        <form onsubmit="handleLogin(event)" class="space-y-4">
+        <!-- Message -->
+        <div id="formMessage" class="mb-4 hidden p-3 rounded-md text-sm"></div>
+
+        <!-- FORM -->
+        <form id="loginForm" class="space-y-4" autocomplete="on" novalidate>
+
+            <!-- Email -->
             <div>
                 <label class="block text-xs font-bold text-slate-400 mb-1 uppercase">Email Address</label>
-                <input type="email" id="l_email" required
-                    class="w-full bg-slate-800/50 border border-slate-700 rounded-xl p-3 focus:outline-none focus:border-purple-500 transition">
+                <input type="email" id="l_email" required class="w-full bg-slate-800/50 border border-slate-700 rounded-xl p-3
+                           focus:outline-none focus:border-purple-500 transition" placeholder="you@domain.com">
+                <p id="emailError" class="error hidden mt-1">Invalid email address</p>
             </div>
 
+            <!-- Password -->
             <div>
                 <label class="block text-xs font-bold text-slate-400 mb-1 uppercase">Password</label>
-                <input type="password" id="l_pass" required
-                    class="w-full bg-slate-800/50 border border-slate-700 rounded-xl p-3 focus:outline-none focus:border-purple-500 transition">
+
+                <div class="relative">
+                    <input type="password" id="l_pass" required class="w-full bg-slate-800/50 border border-slate-700 rounded-xl p-3 pr-12
+                               focus:outline-none focus:border-purple-500 transition"
+                        placeholder="Enter your password">
+                    <button id="togglePass" type="button"
+                        class="absolute right-3 top-2.5 text-slate-300/80 p-1 rounded-md">Show</button>
+                </div>
+
+                <!-- Strength meter -->
+                <div class="mt-3">
+                    <div class="strength-bar">
+                        <div id="strengthFill" class="strength-fill bg-red-500"></div>
+                    </div>
+                    <p id="strengthText" class="hint mt-1">Password strength: —</p>
+                    <p id="passError" class="error hidden mt-1">
+                        Password must be at least 8 characters and include a number and a symbol.
+                    </p>
+                </div>
             </div>
 
-            <button type="submit"
-                class="w-full bg-purple-600 hover:bg-purple-500 py-4 rounded-xl font-bold shadow-lg shadow-purple-900/50 transition-transform active:scale-95 mt-4">
+            <!-- Remember row -->
+            <div class="flex items-center justify-between text-sm">
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" id="rememberMe" class="w-4 h-4" />
+                    <span class="text-slate-300">Remember me</span>
+                </label>
+                <a href="#" class="text-purple-300 hover:underline">Forgot?</a>
+            </div>
+
+            <!-- Submit -->
+            <button id="submitBtn" type="submit"
+                class="w-full bg-purple-600 hover:bg-purple-500 py-4 rounded-xl font-bold shadow-lg shadow-purple-900/50 active:scale-95 transition">
                 Login
             </button>
+
         </form>
 
+        <!-- Create Account -->
         <p class="text-center mt-6 text-slate-400 text-sm">
             New here? <a href="register.html" class="text-purple-400 font-bold hover:underline">Create Account</a>
         </p>
     </div>
+    <!-- ... Your existing HTML/CSS for login.html ... -->
 
-    <script src="auth.js"></script>
-    <!-- Keep the HTML form the same -->
-    <script src="auth.js"></script>
-    <script>
-        // Auto-fill for demo purposes (Optional, for easy testing)
-        // document.getElementById('l_email').value = "client@test.com";
-        // document.getElementById('l_pass').value = "123";
+    <!-- REPLACE THE SCRIPT TAG AT THE BOTTOM WITH THIS: -->
+    <script type="module">
+        import { auth, db, ref, get, child, signInWithEmailAndPassword } from './config.js';
 
-        function handleLogin(e) {
+        // Toggle Password Visibility
+        document.getElementById("togglePass").addEventListener("click", () => {
+            const passInput = document.getElementById("l_pass");
+            passInput.type = passInput.type === "password" ? "text" : "password";
+        });
+
+        // Form Submit
+        document.getElementById("loginForm").onsubmit = async (e) => {
             e.preventDefault();
-            const email = document.getElementById('l_email').value;
-            const pass = document.getElementById('l_pass').value;
 
-            const user = loginUser(email, pass);
+            const email = document.getElementById("l_email").value;
+            const password = document.getElementById("l_pass").value;
+            const btn = document.getElementById("submitBtn");
+            const formMsg = document.getElementById("formMessage");
 
-            if (user) {
-                // Check if they were redirected here from a specific page
-                const intendedPage = localStorage.getItem("redirect_after_login");
-                if (intendedPage) {
-                    localStorage.removeItem("redirect_after_login");
-                    window.location.href = intendedPage;
+            btn.disabled = true;
+            btn.innerText = "Verifying...";
+            formMsg.classList.add('hidden');
+
+            try {
+                // 1. Firebase Login
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                // 2. Check User Role in Database
+                const snapshot = await get(child(ref(db), `users/${user.uid}`));
+
+                if (snapshot.exists()) {
+                    const userData = snapshot.val();
+                    const role = userData.role;
+
+                    // Update LocalStorage for UI consistency
+                    localStorage.setItem(role + '_profile', JSON.stringify({
+                        name: userData.name,
+                        phone: userData.phone || ''
+                    }));
+
+                    // Redirect
+                    window.location.href = role === 'client' ? 'client.html' : 'worker.html';
                 } else {
-                    // Default redirect
-                    window.location.href = user.role === 'client' ? 'client.html' : 'worker.html';
+                    throw new Error("User profile not found.");
                 }
-            } else {
-                alert("Invalid Credentials! Try: client@test.com / 123");
+
+            } catch (error) {
+                console.error(error);
+                btn.disabled = false;
+                btn.innerText = "Login";
+                formMsg.innerText = "Error: " + error.message.replace('Firebase: ', '');
+                formMsg.classList.remove('hidden', 'text-green-500');
+                formMsg.classList.add('text-red-500', 'bg-red-500/10');
+                formMsg.style.display = 'block';
             }
-        }
+        };
     </script>
+</body>
+
+</html>
+
 </body>
 
 </html>

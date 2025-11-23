@@ -1,221 +1,336 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuickSkill | Instant Services</title>
+    <title>QuickSkill | Future of Work</title>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- GSAP Animations -->
+    <!-- GSAP -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <!-- Phosphor Icons -->
+    <!-- Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
     <style>
-        body {
-            background: radial-gradient(circle at top left, #1e1b4b, #0f172a);
-            font-family: 'Inter', sans-serif;
-            overflow-x: hidden;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
+        :root {
+            --mouse-x: 50%;
+            --mouse-y: 50%;
         }
 
+        body {
+            background-color: #020617;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            color: white;
+        }
+
+        /* === WORLD-CLASS BACKGROUND MESH === */
+        .ambient-light {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+            background: #020617;
+        }
+
+        .ambient-light::before,
+        .ambient-light::after {
+            content: '';
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            transform: scale(1.5);
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: ambientMove 20s infinite alternate;
+        }
+
+        .ambient-light::before {
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.3) 0%, transparent 60%);
+            top: -20%;
+            left: -20%;
+        }
+
+        .ambient-light::after {
+            background: radial-gradient(circle, rgba(147, 51, 234, 0.25) 0%, transparent 60%);
+            bottom: -20%;
+            right: -20%;
+            animation-delay: -10s;
+        }
+
+        @keyframes ambientMove {
+            0% {
+                transform: translate(0, 0) scale(1.5);
+            }
+
+            100% {
+                transform: translate(50px, 50px) scale(1.2);
+            }
+        }
+
+        /* === PREMIUM GLASS NAV === */
         .glass-nav {
-            background: rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(10px);
+            background: rgba(2, 6, 23, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         }
 
-        .glass-card {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        /* === SPOTLIGHT CARD EFFECT === */
+        .spotlight-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
         }
 
-        .blob {
+        .spotlight-card::before {
+            content: "";
             position: absolute;
-            filter: blur(80px);
-            z-index: -1;
-            opacity: 0.6;
-            animation: float 10s infinite ease-in-out;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(800px circle at var(--mouse-x) var(--mouse-y),
+                    rgba(255, 255, 255, 0.06),
+                    transparent 40%);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            z-index: 1;
+            pointer-events: none;
         }
 
-        /* Developer Badge Styles */
-        .dev-badge {
-            background: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            text-decoration: none;
+        .spotlight-card:hover::before {
+            opacity: 1;
         }
 
-        .dev-badge:hover {
-            background: rgba(255, 255, 255, 0.15);
-            transform: translateY(-3px) scale(1.02);
-            box-shadow: 0 10px 30px -10px rgba(59, 130, 246, 0.5);
-            border-color: rgba(59, 130, 246, 0.4);
+        .spotlight-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
         }
 
-        @keyframes float {
+        /* === TEXT ANIMATIONS === */
+        .text-gradient {
+            background: linear-gradient(to right, #60a5fa, #c084fc, #f472b6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            background-size: 200% auto;
+            animation: gradientText 5s linear infinite;
+        }
 
-            0%,
-            100% {
-                transform: translate(0, 0);
+        @keyframes gradientText {
+            0% {
+                background-position: 0% 50%;
             }
 
             50% {
-                transform: translate(20px, -20px);
+                background-position: 100% 50%;
             }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* NAV LINKS HOVER */
+        .nav-link {
+            position: relative;
+            color: #94a3b8;
+            transition: color 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: white;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 1px;
+            bottom: -2px;
+            left: 0;
+            background-color: #3b82f6;
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
         }
     </style>
 </head>
 
-<body class="text-white relative">
+<body>
 
-    <!-- Background Ambient Light -->
-    <div class="blob bg-blue-600 w-96 h-96 rounded-full top-0 left-0 pointer-events-none"></div>
-    <div class="blob bg-purple-600 w-80 h-80 rounded-full bottom-0 right-0 pointer-events-none"></div>
+    <!-- Moving Background -->
+    <div class="ambient-light"></div>
 
     <!-- 1. NAVIGATION BAR -->
-    <nav class="fixed top-0 w-full z-50 glass-nav px-6 py-4 flex justify-between items-center">
-        <div class="flex items-center gap-2 cursor-pointer" onclick="window.location.href='index.html'">
-            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/50">
-                <i class="ph-bold ph-lightning text-white"></i>
+    <nav class="fixed top-0 w-full z-50 glass-nav transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <!-- Logo -->
+            <div class="flex items-center gap-3 cursor-pointer group" onclick="window.location.href='index.html'">
+                <div
+                    class="w-9 h-9 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 group-hover:shadow-blue-500/40 transition-all">
+                    <i class="ph-bold ph-lightning text-white text-lg"></i>
+                </div>
+                <span class="text-lg font-bold tracking-tight text-white">Quick<span
+                        class="text-blue-400">Skill</span></span>
             </div>
-            <span class="text-xl font-bold tracking-tight">Quick<span class="text-blue-400">Skill</span></span>
-        </div>
 
-        <div class="flex gap-4">
-            <a href="login.html"
-                class="hidden md:block text-sm font-semibold text-slate-300 hover:text-white transition py-2 px-4">
-                Login
-            </a>
-            <a href="register.html"
-                class="bg-white text-black px-5 py-2 rounded-full text-sm font-bold hover:scale-105 transition shadow-lg shadow-white/10 flex items-center gap-2">
-                Sign Up <i class="ph-bold ph-arrow-right"></i>
-            </a>
+            <!-- Links -->
+            <div class="flex items-center gap-8">
+                <!-- About Link (Requested) -->
+                <a href="https://fossunited.org/u/prince_arya" target="_blank" class="nav-link text-sm font-medium">
+                    About
+                </a>
+
+                <a href="login.html" class="nav-link text-sm font-medium hidden md:block">
+                    Login
+                </a>
+
+                <a href="register.html"
+                    class="relative inline-flex h-9 overflow-hidden rounded-full p-[1px] focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 focus:ring-offset-slate-50">
+                    <span
+                        class="absolute inset-[-1000%] animate-[spin_2s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#E2E8F0_0%,#3182CE_50%,#E2E8F0_100%)]"></span>
+                    <span
+                        class="inline-flex h-full w-full cursor-pointer items-center justify-center rounded-full bg-slate-950 px-5 py-1 text-sm font-medium text-white backdrop-blur-3xl hover:bg-slate-900 transition-colors">
+                        Sign Up
+                    </span>
+                </a>
+            </div>
         </div>
     </nav>
 
-    <!-- 2. MAIN HERO SECTION -->
-    <main class="flex-1 flex flex-col items-center justify-center px-6 pt-32 pb-20 w-full max-w-7xl mx-auto">
+    <!-- 2. HERO SECTION -->
+    <main class="relative flex-1 flex flex-col items-center justify-center px-6 pt-32 pb-20 min-h-screen">
 
-        <!-- Animated Badge -->
-        <div class="logo opacity-0 translate-y-10 mb-6">
-            <span
-                class="px-4 py-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 text-blue-300 text-[10px] md:text-xs font-bold tracking-widest uppercase shadow-glow">
-                The Future of Gig Work
-            </span>
+        <!-- Badge -->
+        <div class="hero-anim opacity-0 translate-y-4 mb-8">
+            <div
+                class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-500/30 bg-blue-500/5 backdrop-blur-md">
+                <span class="relative flex h-2 w-2">
+                    <span
+                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                </span>
+                <span class="text-[11px] font-bold tracking-wider uppercase text-blue-300">The Future of Gig
+                    Economy</span>
+            </div>
         </div>
 
-        <!-- Headline -->
+        <!-- Main Heading -->
         <h1
-            class="hero-text opacity-0 translate-y-10 text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter mb-6 text-center leading-[1.1]">
-            Work or Hire. <br>
-            <span
-                class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-500 animate-gradient">Instantly.</span>
+            class="hero-anim opacity-0 translate-y-8 text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-center mb-6 leading-[1.1]">
+            Services at the <br>
+            <span class="text-gradient">Speed of Thought.</span>
         </h1>
 
         <!-- Subtitle -->
         <p
-            class="hero-text opacity-0 translate-y-10 text-slate-400 text-base md:text-xl mb-12 max-w-2xl mx-auto text-center leading-relaxed">
-            Connect with local professionals or find gigs nearby.
-            <span class="text-slate-200 font-semibold">Real-time tracking, secure payments, and zero friction.</span>
+            class="hero-anim opacity-0 translate-y-4 text-slate-400 text-lg md:text-xl mb-12 max-w-2xl text-center leading-relaxed font-light">
+            Connect with top-tier professionals or find high-paying gigs nearby.
+            <span class="text-slate-200 font-medium">Zero friction. Instant payments. Secure.</span>
         </p>
 
-        <!-- Role Cards -->
-        <div class="flex flex-col md:flex-row gap-6 justify-center w-full">
+        <!-- Cards Container (Spotlight Effect) -->
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl justify-center relative z-10">
 
-            <!-- Client Option -->
+            <!-- Client Card -->
             <a href="client.html"
-                class="role-card opacity-0 translate-y-10 group relative overflow-hidden glass-card p-8 rounded-[2rem] w-full md:w-80 text-left transition-all duration-300 hover:bg-white/10 hover:border-blue-400/50 cursor-pointer">
-                <div
-                    class="absolute -top-4 -right-4 p-6 opacity-20 group-hover:scale-125 group-hover:rotate-12 transition-transform duration-500">
-                    <i class="ph-fill ph-magnifying-glass text-9xl text-blue-400"></i>
-                </div>
-                <div class="relative z-10">
+                class="hero-anim opacity-0 translate-y-10 spotlight-card group w-full md:w-1/2 p-8 rounded-3xl cursor-pointer">
+                <div class="relative z-10 pointer-events-none">
                     <div
-                        class="w-14 h-14 rounded-2xl bg-blue-600 flex items-center justify-center mb-6 shadow-lg shadow-blue-500/30 group-hover:scale-110 transition-transform">
-                        <i class="ph-bold ph-user text-2xl text-white"></i>
+                        class="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center mb-6 text-blue-400 group-hover:text-white group-hover:bg-blue-600 transition-colors duration-300">
+                        <i class="ph-fill ph-magnifying-glass text-2xl"></i>
                     </div>
-                    <h3 class="text-3xl font-bold mb-2">Hire Talent</h3>
-                    <p class="text-slate-400 text-sm leading-relaxed">Find plumbers, cleaners & electricians nearby in
-                        minutes.</p>
+                    <h3 class="text-2xl font-bold text-white mb-2">Hire Talent</h3>
+                    <p class="text-slate-400 text-sm mb-6 leading-relaxed">Instant access to plumbers, electricians, and
+                        movers in your area.</p>
                     <div
-                        class="mt-8 flex items-center text-blue-300 text-sm font-bold group-hover:translate-x-2 transition-transform uppercase tracking-wider">
-                        Book Now <i class="ph-bold ph-arrow-right ml-2"></i>
+                        class="flex items-center text-blue-400 text-sm font-bold group-hover:translate-x-2 transition-transform">
+                        Find a Pro <i class="ph-bold ph-arrow-right ml-2"></i>
                     </div>
                 </div>
             </a>
 
-            <!-- Worker Option -->
+            <!-- Worker Card -->
             <a href="worker.html"
-                class="role-card opacity-0 translate-y-10 group relative overflow-hidden glass-card p-8 rounded-[2rem] w-full md:w-80 text-left transition-all duration-300 hover:bg-white/10 hover:border-yellow-400/50 cursor-pointer">
-                <div
-                    class="absolute -top-4 -right-4 p-6 opacity-20 group-hover:scale-125 group-hover:-rotate-12 transition-transform duration-500">
-                    <i class="ph-fill ph-briefcase text-9xl text-yellow-400"></i>
-                </div>
-                <div class="relative z-10">
+                class="hero-anim opacity-0 translate-y-10 spotlight-card group w-full md:w-1/2 p-8 rounded-3xl cursor-pointer">
+                <div class="relative z-10 pointer-events-none">
                     <div
-                        class="w-14 h-14 rounded-2xl bg-yellow-500 flex items-center justify-center mb-6 shadow-lg shadow-yellow-500/30 group-hover:scale-110 transition-transform">
-                        <i class="ph-bold ph-wrench text-2xl text-black"></i>
+                        class="w-12 h-12 rounded-2xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center mb-6 text-purple-400 group-hover:text-white group-hover:bg-purple-600 transition-colors duration-300">
+                        <i class="ph-fill ph-briefcase text-2xl"></i>
                     </div>
-                    <h3 class="text-3xl font-bold mb-2 text-white">Find Work</h3>
-                    <p class="text-slate-400 text-sm leading-relaxed">Get jobs sent to your phone. Set your own rates.
-                    </p>
+                    <h3 class="text-2xl font-bold text-white mb-2">Find Work</h3>
+                    <p class="text-slate-400 text-sm mb-6 leading-relaxed">Turn your skills into income. Work on your
+                        schedule, get paid instantly.</p>
                     <div
-                        class="mt-8 flex items-center text-yellow-400 text-sm font-bold group-hover:translate-x-2 transition-transform uppercase tracking-wider">
+                        class="flex items-center text-purple-400 text-sm font-bold group-hover:translate-x-2 transition-transform">
                         Start Earning <i class="ph-bold ph-arrow-right ml-2"></i>
                     </div>
                 </div>
             </a>
+
         </div>
 
-        <!-- 3. MEET THE DEVELOPER SECTION -->
-        <div class="mt-20 dev-section opacity-0 translate-y-10">
+        <!-- Footer / Dev Badge -->
+        <div class="hero-anim opacity-0 translate-y-4 mt-24">
             <a href="https://www.linkedin.com/in/prince-arya-0172161b8/" target="_blank"
-                class="dev-badge flex items-center gap-4 px-2 py-2 pr-6 rounded-full group">
-                <!-- Avatar / Icon -->
+                class="group flex items-center gap-3 px-4 py-2 rounded-full border border-slate-800 bg-slate-900/50 hover:border-slate-700 hover:bg-slate-800 transition-all">
                 <div
-                    class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-400 flex items-center justify-center shadow-lg">
-                    <span class="font-bold text-white">PA</span>
+                    class="relative w-8 h-8 rounded-full overflow-hidden border border-slate-600 group-hover:border-blue-500 transition-colors">
+                    <!-- Placeholder for Dev Image or Initials -->
+                    <div
+                        class="w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-[10px] font-bold">
+                        PA</div>
                 </div>
-
-                <!-- Text -->
                 <div class="flex flex-col">
-                    <span
-                        class="text-[10px] uppercase font-bold text-slate-400 tracking-wider group-hover:text-blue-300 transition-colors">Designed
-                        & Built by</span>
-                    <span class="text-sm font-bold text-white flex items-center gap-2">
-                        Prince Arya
-                        <i
-                            class="ph-fill ph-linkedin-logo text-blue-400 text-lg group-hover:scale-110 transition-transform"></i>
-                    </span>
+                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Crafted by</span>
+                    <span class="text-xs font-bold text-slate-300 group-hover:text-white transition-colors">Prince
+                        Arya</span>
                 </div>
             </a>
         </div>
 
     </main>
 
-    <!-- 4. ANIMATION SCRIPT -->
+    <!-- Logic for Animations & Effects -->
     <script>
+        // 1. GSAP Entrance Animations
         const tl = gsap.timeline();
 
-        // Navbar entrance
-        tl.from("nav", { y: -100, opacity: 0, duration: 1, ease: "power4.out" })
+        tl.from("#navbar", { y: -20, opacity: 0, duration: 0.8, ease: "power3.out" })
+            .to(".hero-anim", {
+                y: 0,
+                opacity: 1,
+                duration: 0.8,
+                stagger: 0.1,
+                ease: "power3.out"
+            }, "-=0.4");
 
-            // Hero Text stagger
-            .to(".logo", { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, "-=0.5")
-            .to(".hero-text", { opacity: 1, y: 0, duration: 0.8, stagger: 0.15, ease: "power3.out" }, "-=0.6")
+        // 2. Spotlight Effect Logic
+        const cards = document.querySelectorAll('.spotlight-card');
 
-            // Cards pop up effect
-            .to(".role-card", { opacity: 1, y: 0, duration: 0.8, stagger: 0.2, ease: "back.out(1.2)" }, "-=0.4")
+        document.addEventListener('mousemove', (e) => {
+            cards.forEach(card => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
 
-            // Developer Badge slide up
-            .to(".dev-section", { opacity: 1, y: 0, duration: 1, ease: "power2.out" }, "-=0.2");
+                // Update CSS variables for the glow
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
     </script>
 </body>
 

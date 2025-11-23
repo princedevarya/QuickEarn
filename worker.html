@@ -3,178 +3,153 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Worker Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-
     <style>
-        /* Mobile-First Layout Container */
-        .app-container {
-            max-width: 480px;
-            margin: 0 auto;
-            background: #f8fafc;
+        body {
+            background-color: #cbd5e1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             min-height: 100vh;
-            box-shadow: 0 0 50px rgba(0, 0, 0, 0.1);
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+
+        #app-frame {
+            width: 100%;
+            height: 100dvh;
+            background: #f8fafc;
             position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.2);
         }
 
-        .job-card {
-            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-
-        .job-card:active {
-            transform: scale(0.98);
+        @media (min-width: 480px) {
+            #app-frame {
+                max-width: 480px;
+                height: 90vh;
+                border-radius: 30px;
+            }
         }
     </style>
 </head>
 
-<body class="bg-slate-200">
-
-    <div class="app-container flex flex-col">
-
-        <!-- Header -->
-        <div class="bg-slate-900 text-white p-6 rounded-b-[30px] shadow-2xl z-20 sticky top-0">
-            <div class="flex justify-between items-start mb-6">
-                <div>
-                    <p class="text-slate-400 text-xs font-bold tracking-widest mb-1">WALLET BALANCE</p>
-                    <h1 class="text-4xl font-black tracking-tight">₹ <span id="earnings">1,450</span></h1>
-                </div>
-                <div
-                    class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center border border-slate-600">
-                    <i class="ph-fill ph-user text-lg"></i>
-                </div>
-            </div>
-
-            <!-- Online/Offline Switch -->
-            <div class="bg-slate-800 p-1.5 rounded-full flex relative cursor-pointer" onclick="toggleOnline()">
-                <!-- Slider Background -->
-                <div id="slider"
-                    class="absolute top-1.5 left-1.5 w-[calc(50%-6px)] h-[calc(100%-12px)] bg-green-500 rounded-full shadow-lg transition-all duration-300 ease-out">
-                </div>
-
-                <div class="flex-1 py-3 text-center text-xs font-bold z-10 relative transition-colors duration-300"
-                    id="txt-online">ONLINE</div>
-                <div class="flex-1 py-3 text-center text-xs font-bold z-10 relative text-slate-400 transition-colors duration-300"
-                    id="txt-offline">OFFLINE</div>
-            </div>
+<body>
+    <div id="app-frame">
+        <button onclick="window.doLogout()"
+            class="absolute top-4 right-4 z-50 text-[10px] bg-red-500 text-white px-3 py-1 rounded-full shadow-lg">Logout</button>
+        <div class="bg-slate-900 text-white p-5 pt-8 rounded-b-[30px] shadow-xl z-20 flex-shrink-0">
+            <h1 class="text-3xl font-black">₹ <span id="earnings">1,450</span></h1>
+            <p class="text-xs text-slate-400">Wallet Balance</p>
         </div>
 
-        <!-- Content Area -->
-        <div class="p-5 flex-1 overflow-y-auto" id="feedArea">
-
-            <!-- Empty State -->
+        <div class="flex-1 overflow-y-auto relative bg-slate-50 p-4">
+            <!-- Scanning -->
             <div id="scanning-ui" class="flex flex-col items-center justify-center py-20">
-                <div class="relative">
-                    <div class="absolute inset-0 bg-blue-500 rounded-full animate-ping opacity-20"></div>
-                    <div
-                        class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center relative z-10">
-                        <i class="ph-bold ph-radar text-3xl animate-spin-slow"></i>
-                    </div>
-                </div>
-                <p class="mt-6 text-slate-500 font-medium animate-pulse">Scanning for jobs nearby...</p>
+                <div
+                    class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center animate-pulse">
+                    <i class="ph-bold ph-radar text-3xl"></i></div>
+                <p class="mt-4 text-slate-400 font-medium">Waiting for jobs...</p>
             </div>
 
-            <!-- Jobs will be injected here -->
-            <div id="jobs-container" class="hidden space-y-4 pb-20">
-                <!-- Job Card Template -->
-            </div>
-
+            <!-- Job Card -->
+            <div id="jobs-container" class="hidden space-y-4"></div>
         </div>
-
     </div>
+
     <script type="module">
-        import { db, ref, onValue, set } from './config.js';
+        import { db, ref, onValue, set, auth, onAuthStateChanged, signOut } from './config.js';
+        let currentUserID, currentJobData;
 
-        // UI Elements
-        const container = document.getElementById('jobs-container');
-        const scanner = document.getElementById('scanning-ui');
-        let currentJobData = null;
+        onAuthStateChanged(auth, u => { if (!u) window.location.href = 'login.html'; else currentUserID = u.uid; });
+        window.doLogout = () => signOut(auth).then(() => window.location.href = 'index.html');
 
-        // --- REAL TIME LISTENER ---
-        // This runs AUTOMATICALLY whenever data changes in the cloud
-        const jobsRef = ref(db, 'jobs/current_job');
+        // JOB LOGIC
+        onValue(ref(db, 'jobs/current_job'), (snap) => {
+            const job = snap.val();
+            const box = document.getElementById('jobs-container');
+            const scan = document.getElementById('scanning-ui');
 
-        onValue(jobsRef, (snapshot) => {
-            const job = snapshot.val();
+            if (!job) { box.innerHTML = ""; box.classList.add('hidden'); scan.classList.remove('hidden'); return; }
 
-            if (job && job.status === 'pending') {
-                // JOB FOUND!
+            box.classList.remove('hidden'); scan.classList.add('hidden');
+
+            // 1. PENDING (Offer)
+            if (job.status === 'pending') {
                 currentJobData = job;
-                scanner.classList.add('hidden');
-                container.classList.remove('hidden');
-                renderCard(job);
-            } else {
-                // No job or job taken
-                container.classList.add('hidden');
-                scanner.classList.remove('hidden');
+                box.innerHTML = `
+                <div class="bg-white p-6 rounded-3xl shadow-xl border-l-4 border-blue-500">
+                    <h3 class="text-xl font-bold text-slate-800 mb-1">${job.service} Request</h3>
+                    <p class="text-sm text-slate-500 mb-4">${job.locationName}</p>
+                    <div class="flex gap-2">
+                        <button onclick="window.ignoreJob()" class="flex-1 py-3 bg-slate-100 rounded-xl font-bold text-slate-500">Skip</button>
+                        <button onclick="window.acceptJob()" class="flex-[2] py-3 bg-slate-900 text-white rounded-xl font-bold">Accept</button>
+                    </div>
+                </div>`;
+            }
+            // 2. ACCEPTED (Navigate)
+            else if (job.status === 'accepted') {
+                box.innerHTML = `
+                <div class="bg-white p-6 rounded-3xl shadow-xl">
+                    <div class="flex items-center gap-4 mb-4">
+                        <img src="${job.clientProfile.photo || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" class="w-12 h-12 rounded-full bg-slate-100">
+                        <div>
+                            <h3 class="font-bold text-slate-800">${job.clientProfile.name}</h3>
+                            <a href="tel:${job.clientProfile.phone}" class="text-blue-600 text-sm font-bold">Call Client</a>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl mb-4">
+                        <p class="text-xs font-bold text-slate-400 uppercase">Location</p>
+                        <p class="text-sm font-medium text-slate-700">${job.locationName}</p>
+                    </div>
+                    <a href="https://www.google.com/maps/search/?api=1&query=${job.lat},${job.lng}" target="_blank" class="block w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-center mb-2">Navigate</a>
+                    <p class="text-xs text-center text-slate-400">Waiting for client to start job...</p>
+                </div>`;
+            }
+            // 3. STARTED
+            else if (job.status === 'started') {
+                box.innerHTML = `
+                <div class="bg-blue-600 p-8 rounded-3xl shadow-xl text-center text-white">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 animate-spin-slow"><i class="ph-bold ph-gear text-3xl"></i></div>
+                    <h3 class="text-2xl font-black">Job Started</h3>
+                    <p class="opacity-80">Do your best work!</p>
+                </div>`;
+            }
+            // 4. COMPLETED (Waiting Payment)
+            else if (job.status === 'completed') {
+                box.innerHTML = `
+                <div class="bg-white p-8 rounded-3xl shadow-xl text-center">
+                    <div class="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph-bold ph-hourglass text-3xl"></i></div>
+                    <h3 class="text-xl font-bold text-slate-800">Work Done</h3>
+                    <p class="text-slate-500">Waiting for client payment...</p>
+                </div>`;
+            }
+            // 5. PAID
+            else if (job.status === 'paid') {
+                box.innerHTML = `
+                <div class="bg-green-500 p-8 rounded-3xl shadow-xl text-center text-white">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4"><i class="ph-bold ph-check text-3xl"></i></div>
+                    <h3 class="text-2xl font-black">Payment Received!</h3>
+                    <p class="opacity-90">Great job!</p>
+                </div>`;
             }
         });
 
-        function renderCard(job) {
-            container.innerHTML = `
-        <div class="bg-white p-6 rounded-3xl shadow-xl border border-blue-100 animate-slide-up">
-            <div class="flex justify-between items-start mb-4">
-                <div>
-                    <h3 class="text-xl font-bold text-slate-900">${job.service} Request</h3>
-                    <p class="text-sm text-slate-500">From ${job.clientName}</p>
-                </div>
-                <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold">LIVE</span>
-            </div>
-            <div class="flex gap-3 mt-4">
-                <button onclick="ignoreJob()" class="flex-1 py-3 bg-slate-100 rounded-xl font-bold text-slate-600">Skip</button>
-                <button onclick="acceptRealJob()" class="flex-[2] py-3 bg-black text-white rounded-xl font-bold shadow-lg">Accept</button>
-            </div>
-        </div>`;
-        }
-
-        // Accept Logic
-        window.acceptRealJob = function () {
-            if (!currentJobData) return;
-
-            // Update Cloud Data
-            set(ref(db, 'jobs/current_job/status'), 'accepted');
-
-            // Show Map Link
-            const mapLink = `https://www.google.com/maps/search/?api=1&query=${currentJobData.lat},${currentJobData.lng}`;
-
-            container.innerHTML = `
-            <div class="bg-green-50 p-6 rounded-3xl text-center border border-green-200">
-                <div class="text-4xl mb-2">✅</div>
-                <h3 class="text-xl font-bold text-slate-800">You got the job!</h3>
-                <p class="text-slate-500 mb-4">Client notified.</p>
-                <a href="${mapLink}" target="_blank" class="block w-full bg-blue-600 text-white py-3 rounded-xl font-bold shadow-lg">Navigate</a>
-            </div>
-        `;
+        window.acceptJob = () => {
+            const p = JSON.parse(localStorage.getItem('worker_profile') || '{}');
+            set(ref(db, 'jobs/current_job'), {
+                ...currentJobData, status: 'accepted',
+                workerDetails: { name: p.name || 'Worker', profession: p.role || 'Pro', phone: p.phone || '', photo: localStorage.getItem('worker_photo') || '', uid: currentUserID }
+            });
         };
-
-        window.ignoreJob = function () {
-            // Just hide locally for a moment (In real app, you'd mark 'rejectedByWorker' list)
-            container.innerHTML = "";
-            scanner.classList.remove('hidden');
-        };
+        window.ignoreJob = () => document.getElementById('jobs-container').classList.add('hidden');
     </script>
-
-    <style>
-        @keyframes slide-up {
-            from {
-                transform: translateY(20px);
-                opacity: 0;
-            }
-
-            to {
-                transform: translateY(0);
-                opacity: 1;
-            }
-        }
-
-        .animate-slide-up {
-            animation: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-    </style>
-
-
 </body>
 
 </html>

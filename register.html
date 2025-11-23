@@ -4,103 +4,115 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - QuickSkill</title>
+    <title>QuickSkill | Register</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-</head>
-
-<body class="bg-slate-900 h-screen flex items-center justify-center text-white font-sans">
-
-    <div
-        class="bg-white/10 backdrop-blur-lg border border-white/10 p-8 rounded-3xl w-full max-w-md shadow-2xl relative overflow-hidden">
-
-        <h2 class="text-3xl font-bold mb-1">Create Account</h2>
-        <p class="text-slate-400 text-sm mb-6">Join as a Client or a Professional.</p>
-
-        <form onsubmit="handleRegister(event)" class="space-y-3">
-            <input type="text" id="r_name" placeholder="Full Name" required
-                class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-3 focus:border-blue-500 outline-none">
-            <input type="email" id="r_email" placeholder="Email Address" required
-                class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-3 focus:border-blue-500 outline-none">
-            <input type="password" id="r_pass" placeholder="Password" required
-                class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-3 focus:border-blue-500 outline-none">
-
-            <!-- Role Selection -->
-            <div>
-                <label class="text-xs font-bold text-slate-400 uppercase ml-1">I want to...</label>
-                <select id="r_role" onchange="toggleWorkerFields()"
-                    class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-3 mt-1 outline-none text-white">
-                    <option value="client">Hire People (Client)</option>
-                    <option value="worker">Find Work (Worker)</option>
-                </select>
-            </div>
-
-            <!-- WORKER ONLY FIELDS (Hidden by default) -->
-            <div id="worker-fields" class="hidden space-y-3 bg-blue-500/10 p-4 rounded-xl border border-blue-500/20">
-                <p class="text-blue-300 text-xs font-bold uppercase">Professional Details</p>
-
-                <select id="r_prof" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 outline-none">
-                    <option value="Plumber">Plumber</option>
-                    <option value="Electrician">Electrician</option>
-                    <option value="Carpenter">Carpenter</option>
-                    <option value="Cleaner">Cleaner</option>
-                    <option value="Gardener">Gardener</option>
-                </select>
-
-                <div class="relative">
-                    <span class="absolute left-4 top-3 text-slate-400">₹</span>
-                    <input type="number" id="r_rate" placeholder="Hourly Rate (e.g. 300)"
-                        class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 pl-8 outline-none">
-                    <span class="absolute right-4 top-3 text-slate-500 text-sm">/hr</span>
-                </div>
-            </div>
-
-            <button type="submit"
-                class="w-full bg-blue-600 hover:bg-blue-500 py-4 rounded-xl font-bold shadow-lg mt-4 transition-transform active:scale-95">
-                Sign Up
-            </button>
-        </form>
-
-        <p class="text-center mt-6 text-slate-400 text-sm">
-            Have an account? <a href="login.html" class="text-blue-400 hover:underline">Login</a>
-        </p>
-    </div>
-
-    <script src="auth.js"></script>
-    <script>
-        function toggleWorkerFields() {
-            const role = document.getElementById('r_role').value;
-            const fields = document.getElementById('worker-fields');
-
-            if (role === 'worker') {
-                fields.classList.remove('hidden');
-                gsap.from("#worker-fields", { height: 0, opacity: 0, duration: 0.3 });
-            } else {
-                fields.classList.add('hidden');
-            }
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        body {
+            background: radial-gradient(circle at center, #0f172a, #000);
+            color: white;
         }
 
-        function handleRegister(e) {
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="glass p-8 rounded-3xl w-full max-w-md relative">
+        <h2 class="text-3xl font-bold mb-2">Create Account</h2>
+        <p class="text-slate-400 mb-6">Join QuickSkill today.</p>
+
+        <form id="regForm" class="space-y-4">
+
+            <!-- Role Selection -->
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="role-option cursor-pointer border border-slate-600 rounded-xl p-4 text-center hover:bg-blue-600 hover:border-blue-600 transition"
+                    onclick="selectRole('client', this)">
+                    <i class="ph-fill ph-user text-3xl mb-2"></i>
+                    <p class="font-bold text-sm">Client</p>
+                </div>
+                <div class="role-option cursor-pointer border border-slate-600 rounded-xl p-4 text-center hover:bg-yellow-600 hover:border-yellow-600 transition"
+                    onclick="selectRole('worker', this)">
+                    <i class="ph-fill ph-wrench text-3xl mb-2"></i>
+                    <p class="font-bold text-sm">Worker</p>
+                </div>
+            </div>
+            <input type="hidden" id="selectedRole" required>
+
+            <input type="text" id="r_name" placeholder="Full Name" required
+                class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 focus:border-blue-500 outline-none">
+            <input type="email" id="r_email" placeholder="Email" required
+                class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 focus:border-blue-500 outline-none">
+            <input type="password" id="r_pass" placeholder="Password (Min 6 chars)" required
+                class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 focus:border-blue-500 outline-none">
+
+            <button type="submit" id="regBtn"
+                class="w-full bg-blue-600 py-3 rounded-xl font-bold hover:bg-blue-500 transition">Sign Up</button>
+        </form>
+
+        <p id="errorMsg" class="text-red-400 text-center mt-4 text-sm hidden"></p>
+        <p class="text-center mt-6 text-slate-400 text-sm">Already have an account? <a href="login.html"
+                class="text-blue-400 font-bold">Login</a></p>
+    </div>
+
+    <script type="module">
+        import { auth, db, ref, set, createUserWithEmailAndPassword, updateProfile } from './config.js';
+
+        window.selectRole = (role, el) => {
+            document.getElementById('selectedRole').value = role;
+            document.querySelectorAll('.role-option').forEach(d => d.classList.remove('bg-blue-600', 'bg-yellow-600', 'border-transparent'));
+            el.classList.add(role === 'client' ? 'bg-blue-600' : 'bg-yellow-600');
+        }
+
+        document.getElementById('regForm').onsubmit = async (e) => {
             e.preventDefault();
+            const role = document.getElementById('selectedRole').value;
             const name = document.getElementById('r_name').value;
             const email = document.getElementById('r_email').value;
             const pass = document.getElementById('r_pass').value;
-            const role = document.getElementById('r_role').value;
+            const btn = document.getElementById('regBtn');
+            const err = document.getElementById('errorMsg');
 
-            // Get worker details if selected
-            let profession = null;
-            let rate = null;
-            if (role === 'worker') {
-                profession = document.getElementById('r_prof').value;
-                rate = document.getElementById('r_rate').value;
-                if (!rate) { alert("Please enter your hourly rate"); return; }
-            }
+            if (!role) return alert("Please select a role (Client or Worker).");
 
-            if (registerUser(name, email, pass, role, profession, rate)) {
-                alert("Account Created! Login to continue.");
-                window.location.href = "login.html";
+            btn.disabled = true;
+            btn.innerText = "Creating Account...";
+
+            try {
+                // 1. Create Auth User
+                const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+                const user = userCredential.user;
+
+                // 2. Update Display Name
+                await updateProfile(user, { displayName: name });
+
+                // 3. Save Role to Realtime DB
+                await set(ref(db, 'users/' + user.uid), {
+                    name: name,
+                    email: email,
+                    role: role,
+                    joined: Date.now()
+                });
+
+                // 4. Save to LocalStorage for immediate UI
+                localStorage.setItem(role + '_profile', JSON.stringify({ name: name }));
+
+                // 5. Redirect
+                window.location.href = role === 'client' ? 'client.html' : 'worker.html';
+
+            } catch (error) {
+                console.error(error);
+                err.innerText = error.message.replace('Firebase: ', '');
+                err.classList.remove('hidden');
+                btn.disabled = false;
+                btn.innerText = "Sign Up";
             }
-        }
+        };
     </script>
 </body>
 
